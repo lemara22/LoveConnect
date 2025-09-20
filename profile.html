@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoveConnect ❤️ - Profile</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #ffe6ec;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      width: 320px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%; padding: 10px; margin: 8px 0;
+      border-radius: 6px; border: 1px solid #ccc;
+    }
+    button { background: #ff4081; color: white; border: none; cursor: pointer; }
+    button:hover { background: #e73370; }
+    img { width: 100px; height: 100px; border-radius: 50%; margin-top: 10px; object-fit: cover; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>My Profile ❤️</h2>
+    <form id="profileForm">
+      <input id="name" type="text" placeholder="Your Name" required>
+      <input id="age" type="number" placeholder="Your Age" required>
+      <input id="interests" type="text" placeholder="Your Interests" required>
+      <input id="profilePicInput" type="file" accept="image/*">
+      <img id="profilePic" src="https://via.placeholder.com/100" alt="Profile Picture">
+      <button type="submit">Save Profile</button>
+    </form>
+    <button id="logoutBtn">Logout</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDaL1nWKVndbwfYoNKfvdSs6hUIPWiikd0",
+      authDomain: "loveconnect-4c1c2.firebaseapp.com",
+      projectId: "loveconnect-4c1c2",
+      storageBucket: "loveconnect-4c1c2.appspot.com",
+      messagingSenderId: "201458404834",
+      appId: "1:201458404834:web:f47d2c461bf531b34afdbb"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // DOM elements
+    const profileForm = document.getElementById("profileForm");
+    const nameInput = document.getElementById("name");
+    const ageInput = document.getElementById("age");
+    const interestsInput = document.getElementById("interests");
+    const profilePicInput = document.getElementById("profilePicInput");
+    const profilePic = document.getElementById("profilePic");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    let currentUserId = null;
+
+    // Watch auth state
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUserId = user.uid;
+        console.log("Logged in as:", currentUserId);
+
+        // Load existing profile
+        const docRef = doc(db, "profiles", currentUserId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          nameInput.value = data.name || "";
+          ageInput.value = data.age || "";
+          interestsInput.value = data.interests || "";
+          if (data.photoURL) profilePic.src = data.photoURL;
+        }
+      } else {
+        // redirect back if not logged in
+        window.location.href = "index.html";
+      }
+    });
+
+    // Save profile
+    profileForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      console.log("Save button clicked ✅");
+
+      if (!currentUserId) {
+        alert("❌ User not logged in");
+        return;
+      }
+
+      try {
+        await setDoc(doc(db, "profiles", currentUserId), {
+          name: nameInput.value,
+          age: ageInput.value,
+          interests: interestsInput.value,
+          photoURL: profilePic.src
+        }, { merge: true });
+
+        alert("✅ Profile saved!");
+      } catch (error) {
+        console.error(error);
+        alert("❌ Error: " + error.message);
+      }
+    });
+
+    // Preview profile picture
+    profilePicInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          profilePic.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Logout
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>

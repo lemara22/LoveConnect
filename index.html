@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoveConnect ❤️</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #ffe6ec;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      width: 300px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%; padding: 10px; margin: 8px 0;
+      border-radius: 6px; border: 1px solid #ccc;
+    }
+    button { background: #ff4081; color: white; border: none; cursor: pointer; }
+    button:hover { background: #e73370; }
+    a { display: block; margin-top: 10px; color: #ff4081; text-decoration: none; cursor: pointer; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="formTitle">Sign Up ❤️</h2>
+
+    <!-- Signup Form -->
+    <form id="signupForm">
+      <input id="signupEmail" type="email" placeholder="Email" required>
+      <input id="signupPassword" type="password" placeholder="Password" required>
+      <button type="submit">Sign Up</button>
+    </form>
+
+    <!-- Login Form -->
+    <form id="loginForm" class="hidden">
+      <input id="loginEmail" type="email" placeholder="Email" required>
+      <input id="loginPassword" type="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <!-- Profile View -->
+    <div id="profileView" class="hidden">
+      <h3>Welcome ❤️</h3>
+      <p id="userEmail"></p>
+      <button id="logoutBtn">Logout</button>
+    </div>
+
+    <a id="toggleLink">Already have an account? Login</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import { 
+      getAuth, 
+      createUserWithEmailAndPassword, 
+      signInWithEmailAndPassword, 
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDaL1nWKVndbwfYoNKfvdSs6hUIPWiikd0",
+      authDomain: "loveconnect-4c1c2.firebaseapp.com",
+      projectId: "loveconnect-4c1c2",
+      storageBucket: "loveconnect-4c1c2.appspot.com",
+      messagingSenderId: "201458404834",
+      appId: "1:201458404834:web:f47d2c461bf531b34afdbb",
+      measurementId: "G-0GQ8SYVEQ2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // DOM elements
+    const signupForm = document.getElementById("signupForm");
+    const loginForm = document.getElementById("loginForm");
+    const profileView = document.getElementById("profileView");
+    const toggleLink = document.getElementById("toggleLink");
+    const formTitle = document.getElementById("formTitle");
+    const userEmailDisplay = document.getElementById("userEmail");
+
+    // Toggle forms
+    toggleLink.addEventListener("click", () => {
+      signupForm.classList.toggle("hidden");
+      loginForm.classList.toggle("hidden");
+
+      if (signupForm.classList.contains("hidden")) {
+        formTitle.textContent = "Login ❤️";
+        toggleLink.textContent = "Don’t have an account? Sign Up";
+      } else {
+        formTitle.textContent = "Sign Up ❤️";
+        toggleLink.textContent = "Already have an account? Login";
+      }
+    });
+
+    // Handle signup
+    signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("signupEmail").value;
+      const password = document.getElementById("signupPassword").value;
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        alert("✅ Account created! Please log in.");
+
+        // Force logout immediately so user must log in first
+        await signOut(auth);
+
+        // Show login form only
+        signupForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+        formTitle.textContent = "Login ❤️";
+        toggleLink.textContent = "Don’t have an account? Sign Up";
+      } catch (error) {
+        alert("❌ " + error.message);
+      }
+    });
+
+    // Handle login
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        // ✅ Redirect to profile page after login
+        window.location.href = "profile.html";
+      } catch (error) {
+        alert("❌ " + error.message);
+      }
+    });
+
+    // Auth state listener (optional in index)
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        console.log("User is logged in:", user.email);
+      } else {
+        console.log("User is logged out");
+      }
+    });
+
+    // Logout (not really needed here, but kept for profileView testing)
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+  </script>
+</body>
+</html>
